@@ -1003,7 +1003,7 @@ function applyNewPower(n,b,side,q){
     case 6:b.x=side===0?820:180;b.y=clamp(b.y,45,H-45);launch(angle()*.45);break;
     case 7:b.curveTime=3;b.curveDir=rand()<.5?-1:1;b.form='fire';break;
     case 8:b.small=true;break;
-    case 9:if(!extraBalls.length){let twin={...b,small:true,vx:-b.vx*.85,vy:-b.vy+180,lastTouch:side};extraBalls.push(twin)}break;
+    case 9:if(!extraBalls.length){let twin={...b,small:true,vx:-b.vx*.85,vy:-b.vy+180,lastTouch:side,powerLookTime:[1,2,3,4][(((32+n)*3+1)%4)]};extraBalls.push(twin)}break;
     case 10:freeze[other]=2.8;break;
     case 11:PongContent.applyFx(powerFx,18,side,b,history);break;
     case 12:PongContent.applyFx(powerFx,12,side,b,history);break;
@@ -1034,9 +1034,9 @@ function applyNewPower(n,b,side,q){
     case 37:if(side===playerSide())earnCoin(q.x,q.y,7);b.vx=-b.vx;break;
     case 38:if(side===playerSide())earnCoin(q.x,q.y,8);b.vx*=1.3;break;
     case 39:if(side===playerSide())earnCoin(q.x,q.y,5);shield[side]=4;break;
-    case 40:if(!extraBalls.length){let twin={...b,small:true,x:clamp(b.x-22,25,W-25),y:clamp(b.y-22,20,H-20),vx:-b.vx*.72,vy:b.vy+130,lastTouch:side};extraBalls.push(twin)}break;
-    case 41:if(!extraBalls.length){let twin={...b,small:true,vx:b.vx*.8,vy:-b.vy+210,lastTouch:side};extraBalls.push(twin)}break;
-    case 42:if(!extraBalls.length){let twin={...b,small:true,vx:-b.vx*.8,vy:-b.vy,lastTouch:side};extraBalls.push(twin)}break;
+    case 40:if(!extraBalls.length){let twin={...b,small:true,x:clamp(b.x-22,25,W-25),y:clamp(b.y-22,20,H-20),vx:-b.vx*.72,vy:b.vy+130,lastTouch:side,powerLookTime:[1,2,3,4][(((32+n)*3+1)%4)]};extraBalls.push(twin)}break;
+    case 41:if(!extraBalls.length){let twin={...b,small:true,vx:b.vx*.8,vy:-b.vy+210,lastTouch:side,powerLookTime:[1,2,3,4][(((32+n)*3+1)%4)]};extraBalls.push(twin)}break;
+    case 42:if(!extraBalls.length){let twin={...b,small:true,vx:-b.vx*.8,vy:-b.vy,lastTouch:side,powerLookTime:[1,2,3,4][(((32+n)*3+1)%4)]};extraBalls.push(twin)}break;
     case 43:b.vy+=330;b.vx*=1.12;break;
     case 44:b.vy-=300;b.vx*=.92;break;
     case 45:b.vx=-b.vx;b.vy=-b.vy;break;
@@ -1111,7 +1111,7 @@ function applyItem(q,b=ball,side=lastTouch){
   else if(k===30){PongContent.baseballCurve(b,side);SFX.play('ball_soccer')}
   else if(k===31&&!extraBalls.length){
     const twin=PongContent.splitBall(b,side);
-    if(twin){extraBalls.push(twin);SFX.play('power_ball')}
+    if(twin){twin.powerLookTime=orbDuration;extraBalls.push(twin);SFX.play('power_ball')}
   }
   if(k!==6)notify(kinds[k].name);
   addBurst(q.x,q.y,kinds[k].col);
@@ -1369,6 +1369,7 @@ function step(dt){
   if(paused)return;clock+=dt;
   // Each orb has its own 1–4 second timer; the ball resets when that timer ends.
   for(const b of [ball,...extraBalls]){if(b.powerLookTime>0){b.powerLookTime=Math.max(0,b.powerLookTime-dt);if(b.powerLookTime===0){b.powerForm='';b.powerColor='';b.color='#b3faff';if(b.form==='fire'||b.form==='baseball'||b.form==='soccer')b.form='';}}}
+  extraBalls=extraBalls.filter(b=>b.powerLookTime>0);
   if(phase==='home'||phase==='ready'||phase==='end')return;
   phaseTime+=dt;
   for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.age+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=1-dt*2;p.vy*=1-dt*2;if(p.age>=p.life)particles.splice(i,1)}
@@ -1603,7 +1604,7 @@ const updateEntries=[
   {tag:'Collection',title:'Guaranteed ball rolls',text:'Every Ball RNG roll now awards a ball. Rarity weights are Common 1/8, Uncommon 1/12, Rare 1/20, Mythic 1/40, Legendary 1/70, Unreal 1/45, Ungodly 1/100 and Celestial 1/200. The odds screen shows the actual percentage for each rarity.'},
   {tag:'Gameplay',title:'Paddle collision fix',text:'Fast shots now check their full path against moving paddles, including the edges. Split balls use the same collision checks. Phase Ball still intentionally passes through once.'},
   {tag:'Power-ups',title:'Power-ups on both sides',text:'Active power-up cards and countdowns now appear beside the player they affect. Shared ball and court effects appear on the side of the player who collected them.'},
-  {tag:'Power-ups',title:'Baseball Curve and Split Ball',text:'Baseball Curve bends the ball’s flight for up to 3 seconds or until a paddle hit. Split Ball creates two smaller balls that move independently until the first goal ends the rally.'},
+  {tag:'Power-ups',title:'Baseball Curve and Split Ball',text:'Baseball Curve and Split Ball now use individual 1–4 second timers; their temporary effects end automatically when their timers expire.'},
   {tag:'Collection',title:'Ball RNG and Celestial skins',text:'Roll balls from the home page and equip them in your collection. The collection includes 80 additional RNG designs, including Celestial skins.'},
   {tag:'Game mode',title:'Challenge mode',text:'The table grows to four times its original size over 20 seconds. Ball speed increases by 0.5× every 3 seconds. Your first miss ends the run.'},
   {tag:'Multiplayer',title:'Friends and private matches',text:'Create a username, search for friends, send friend requests and invite accepted friends to private matches.'},

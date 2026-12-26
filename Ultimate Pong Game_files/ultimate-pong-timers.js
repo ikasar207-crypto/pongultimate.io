@@ -97,12 +97,12 @@
     if(darkTime>0)add('dark',9,darkSide,darkTime,2.2);
     for(const [key,[kind,total]] of Object.entries(courtEffects))if(powerFx.global[key])add(key,kind,source(kind,lastTouch),powerFx.global[key],total);
     if(ball.form==='fire'||ball.form==='soccer'){
-      const kind=ball.form==='fire'?0:5;add('ball',kind,source(kind,ball.lastTouch??lastTouch),1,1,'Until hit');
+      const kind=ball.form==='fire'?0:5;const left=ball.powerLookTime||0;add('ball',kind,source(kind,ball.lastTouch??lastTouch),left,Math.max(1,left));
     }
     for(const [i,b] of [ball,...extraBalls].entries())if(b.form==='baseball'&&b.curveTime>0)add('baseball'+i,30,source(30,b.lastTouch??lastTouch),b.curveTime,3);
-    if(extraBalls.length)add('split',31,source(31,lastTouch),1,1,'Until goal');
+    for(const [i,b] of extraBalls.entries())if(b.powerLookTime>0)add('split'+i,31,source(31,b.lastTouch??lastTouch),b.powerLookTime,Math.max(1,b.powerLookTime));
     flashes=flashes.filter(f=>f.until>now);
-    for(const f of flashes)add('flash'+f.id,f.kind,f.side,(f.until-now)/1000,1.5,'Instant');
+    for(const f of flashes)add('flash'+f.id,f.kind,f.side,(f.until-now)/1000,1.5);
 
     const live=new Set(rows.map(r=>r.id));
     for(const [id,item] of cards)if(!live.has(id)){item.card.remove();cards.delete(id)}
