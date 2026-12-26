@@ -1078,6 +1078,7 @@ function applyNewPower(n,b,side,q){
 }
 function applyItem(q,b=ball,side=lastTouch){
   const other=1-side,k=q.kind;
+  const orbDuration=[1,2,3,4][(k*3+1)%4];
   window.PowerTimers?.record(k,side);
   const orbLooks=[
     ['fire','#ff8a35'],['ice','#42cfff'],['gravity','#a66cff'],['shield','#ff638f'],
@@ -1090,8 +1091,8 @@ function applyItem(q,b=ball,side=lastTouch){
     ['eclipse','#9d67ff'],['rewind','#8dbdff'],['baseball','#f5b47a'],['split','#c18aff']
   ];
   const look=orbLooks[k]||(k>=32?['new'+(k-32),kinds[k].col]:null);
-  if(k!==6&&look){b.powerForm=look[0];b.powerColor=look[1];b.color=look[1];}
-  else if(k===6){b.powerForm='gold';b.powerColor='#ffd84d';b.color='#ffd84d';}
+  if(k!==6&&look){b.powerForm=look[0];b.powerColor=look[1];b.color=look[1];b.powerLookTime=orbDuration;}
+  else if(k===6){b.powerForm='gold';b.powerColor='#ffd84d';b.color='#ffd84d';b.powerLookTime=orbDuration;}
   SFX.play('pickup',q.x/W*1.6-.8);
   if(k<10)SFX.play(['power_fire','power_ice','power_cloud','power_shield','power_size','power_ball','power_coin','power_speed','power_clock','power_dark'][k],q.x/W*1.6-.8);
   else if(k<30)PongContent.applyFx(powerFx,k,side,b,history);
@@ -1337,6 +1338,15 @@ function renderRngPage(){
 function openRngPage(){
   goHome();rngPageOpen=true;stage.classList.add('rngPageOpen');
   $('landing').hidden=true;$('selectPanel').hidden=true;$('rngPage').hidden=false;
+  // Every orb's temporary gameplay effects share its individual 1–4 second duration.
+  const capTimer=v=>typeof v==='number'&&v>0?Math.min(v,orbDuration):v;
+  for(const arr of [shield,freeze,wide,stripe])for(let i=0;i<arr.length;i++)arr[i]=capTimer(arr[i]);
+  darkTime=capTimer(darkTime);slow=capTimer(slow);
+  if(b.curveTime>0)b.curveTime=capTimer(b.curveTime);
+  for(const sideFx of powerFx.side)for(const key of Object.keys(sideFx))sideFx[key]=capTimer(sideFx[key]);
+  for(const key of Object.keys(powerFx.global))powerFx.global[key]=capTimer(powerFx.global[key]);
+  // Keep the ball's special appearance on exactly the same timer as its orb.
+  b.powerLookTime=orbDuration;
   rngBuildPage();rngUpdateCollection();rngShowResult();renderRngPage();
   $('rngPage').scrollTop=0;$('rngBack').focus();
 }
@@ -1357,6 +1367,8 @@ function score(side){
 }
 function step(dt){
   if(paused)return;clock+=dt;
+  // Each orb has its own 1–4 second timer; the ball resets when that timer ends.
+  for(const b of [ball,...extraBalls]){if(b.powerLookTime>0){b.powerLookTime=Math.max(0,b.powerLookTime-dt);if(b.powerLookTime===0){b.powerForm='';b.powerColor='';b.color='#b3faff';if(b.form==='fire'||b.form==='baseball'||b.form==='soccer')b.form='';}}}
   if(phase==='home'||phase==='ready'||phase==='end')return;
   phaseTime+=dt;
   for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.age+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=1-dt*2;p.vy*=1-dt*2;if(p.age>=p.life)particles.splice(i,1)}
@@ -1582,7 +1594,7 @@ const updateEntries=[
   {tag:'Latest · December 26, 2026',title:'80 new Ping Pong Arena power-ups',text:'Added 80 new power-ups, bringing the total to 112. Every new orb has its own name, description, gameplay effect, pickup animation and matching ball color/effect. The Power-ups menu now lets you enable or disable the expanded collection.'},
   {tag:'Latest · December 26, 2026',title:'Ball vs Ball — smaller arena',text:'The Ball vs Ball battle arena is now smaller while staying square, making the battle fit more comfortably on the screen. Both balls still bounce and fight automatically.'},
   {tag:'Gameplay · December 26, 2026',title:'Ball vs Ball mode',text:'Choose from four ball options each round and battle an automatically controlled rival. The mode includes 40 unique balls with different abilities, difficulty levels and collision damage. Each ball starts with 100 HP, and abilities activate automatically until one ball reaches 0 HP.'},
-  {tag:'Power-ups · December 26, 2026',title:'Power-up ball transformations',text:'Collecting any of the 32 power-up orbs changes the Pong ball’s appearance and color. Electric orbs add blue lightning, fire adds flame effects, ice adds frost effects, and the other orbs have their own energy-colored looks. The transformation stays until another orb is collected, while the original power-up ability still works.'},
+  {tag:'Power-ups · December 26, 2026',title:'Power-up ball transformations',text:'Collecting a power-up orb changes the Pong ball’s appearance for three seconds. Electric orbs add blue lightning, fire adds flame effects, ice adds frost effects, and other orbs add their own energy-colored looks. After three seconds the ball returns to its normal appearance and can transform again when it collects another orb.'},
   {tag:'Power-ups · December 26, 2026',title:'Animations for all 32 power-ups',text:'Every power-up now has its own collection animation, designed around what that power-up does, so the effects are more varied and exciting during a match.'},
   {tag:'Collection · December 26, 2026',title:'Skin unlock keypad',text:'Added a keypad for entering the skin unlock code. Only the correct code unlocks the skins; an incorrect code does not grant any skins.'},
   {tag:'December 24, 2026',title:'Coin Hunt',text:'Visit the Coin Garden from the home page for a relaxed 60-second coin hunt. Collect gold coins, stars and treasure to earn coins for skins. There are no opponents or hazards.'},
