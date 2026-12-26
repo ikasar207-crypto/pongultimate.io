@@ -335,6 +335,41 @@ button:focus-visible{outline:2px solid #85f8ff;outline-offset:3px}
 #skinCodeKeys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#skinCodeKeys button{border:1px solid #6377a7;border-radius:8px;background:#354775;color:white;padding:9px 0;font-weight:800;cursor:pointer}#skinCodeKeys button:hover{filter:brightness(1.25)}#skinCodeKeys .enter{grid-column:span 2;background:#e7bd55;color:#251b32;border-color:#ffe39a}#skinCodeStatus{min-height:17px;margin-top:8px;text-align:center;color:#c9d7ff;font-size:11px}
 </style>
 
+
+<style id="ballVsBallMenuLayoutFix">
+/* Keep every home-menu mode card fully inside the menu instead of adding Ball vs Ball below the visible row. */
+.stage.home .homePanel.landing{
+  display:grid !important;
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  left:50% !important; top:50% !important;
+  transform:translate(-50%,-50%) !important;
+  width:min(88%,1120px) !important;
+  max-height:86% !important;
+  overflow:visible !important;
+  gap:clamp(8px,1.15vw,16px) !important;
+  align-items:stretch !important;
+}
+.stage.home .homePanel.landing .cardBtn{
+  width:100% !important; min-width:0 !important;
+  aspect-ratio:1.8 !important; max-height:none !important;
+  padding:clamp(6px,.8vw,12px) !important;
+}
+@media(max-width:700px){
+  .stage.home .homePanel.landing{
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+    width:94% !important; gap:7px !important;
+    max-height:90% !important;
+  }
+  .stage.home .homePanel.landing .cardBtn{aspect-ratio:1.35 !important;padding:5px !important}
+  .stage.home .homePanel.landing .cardBtn svg{height:40% !important;max-width:80%}
+  .stage.home .homePanel.landing .cardBtn b{font-size:clamp(9px,2.2vw,14px) !important}
+  .stage.home .homePanel.landing .cardBtn small{font-size:clamp(6px,1.35vw,8px) !important}
+}
+@media(max-width:380px){
+  .stage.home .homePanel.landing{gap:5px !important;width:96% !important}
+  .stage.home .homePanel.landing .cardBtn{padding:3px !important}
+}
+</style>
 </head>
 <body>
 <main id="app">
