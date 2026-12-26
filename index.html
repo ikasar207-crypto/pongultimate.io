@@ -315,7 +315,7 @@ button:focus-visible{outline:2px solid #85f8ff;outline-offset:3px}
 <a class="tiktokSupport" href="https://www.tiktok.com/@emuvr14" target="_blank" rel="noopener noreferrer" aria-label="Support @emuvr14 on TikTok, opens in a new tab">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#53e7e4" d="M14 2h3c.3 3 2 4.8 5 5v3a9 9 0 0 1-5-1.5V17a6 6 0 1 1-6-6h1v3.2a3 3 0 1 0 2 2.8z"></path><path fill="#ff426f" d="M16 3h3c.3 3 2 4.8 5 5v3a9 9 0 0 1-5-1.5V18a6 6 0 1 1-6-6h1v3.2a3 3 0 1 0 2 2.8z"></path><path fill="#fff" d="M15 2h3c.3 3 2 4.8 5 5v3a9 9 0 0 1-5-1.5V17a6 6 0 1 1-6-6h1v3.2a3 3 0 1 0 2 2.8z"></path></svg>
 <span><strong>@emuvr14</strong><small>Support me</small></span></a>
-<button class="homeUpdatePreview" id="updatesPreview"><span><small>Latest update</small><strong>Coin Hunt</strong></span> ›</button>
+<button class="homeUpdatePreview" id="updatesPreview"><span><small>Latest update</small><strong>Ball vs Ball</strong></span> ›</button>
 <section class="updatePage" id="updatePage" hidden="" aria-label="Update Log">
   <div class="updatePageInner">
     <header class="updatePageHeader">
@@ -1422,7 +1422,12 @@ function singleSelect(){
 let modalPaused=false;
 let updateLogOpen=false,updateLogTrigger=null;
 const updateEntries=[
-  {tag:'Latest · December 24, 2026',title:'Coin Hunt',text:'Visit the Coin Garden from the home page for a relaxed 60-second coin hunt. Collect gold coins, stars and treasure to earn coins for skins. There are no opponents or hazards.'},
+  {tag:'Latest · December 26, 2026',title:'Ball vs Ball — smaller arena',text:'The Ball vs Ball battle arena is now smaller while staying square, making the battle fit more comfortably on the screen. Both balls still bounce and fight automatically.'},
+  {tag:'Gameplay · December 26, 2026',title:'Ball vs Ball mode',text:'Choose from four ball options each round and battle an automatically controlled rival. The mode includes 40 unique balls with different abilities, difficulty levels and collision damage. Each ball starts with 100 HP, and abilities activate automatically until one ball reaches 0 HP.'},
+  {tag:'Power-ups · December 26, 2026',title:'Power-up ball transformations',text:'Collecting any of the 32 power-up orbs changes the Pong ball’s appearance and color. Electric orbs add blue lightning, fire adds flame effects, ice adds frost effects, and the other orbs have their own energy-colored looks. The transformation stays until another orb is collected, while the original power-up ability still works.'},
+  {tag:'Power-ups · December 26, 2026',title:'Animations for all 32 power-ups',text:'Every power-up now has its own collection animation, designed around what that power-up does, so the effects are more varied and exciting during a match.'},
+  {tag:'Collection · December 26, 2026',title:'Skin unlock keypad',text:'Added a keypad for entering the skin unlock code. Only the correct code unlocks the skins; an incorrect code does not grant any skins.'},
+  {tag:'December 24, 2026',title:'Coin Hunt',text:'Visit the Coin Garden from the home page for a relaxed 60-second coin hunt. Collect gold coins, stars and treasure to earn coins for skins. There are no opponents or hazards.'},
   {tag:'Audio',title:'Lo-fi background music',text:'The supplied recording is now the shared background track. It loops on the home page and during matches after you interact with the game. Use Audio settings to pause it or change its volume.'},
   {tag:'Audio',title:'Background music controls',text:'Audio settings include a looping background music player, volume control and a personal track picker.'},
   {tag:'Collection',title:'Guaranteed ball rolls',text:'Every Ball RNG roll now awards a ball. Rarity weights are Common 1/8, Uncommon 1/12, Rare 1/20, Mythic 1/40, Legendary 1/70, Unreal 1/45, Ungodly 1/100 and Celestial 1/200. The odds screen shows the actual percentage for each rarity.'},
