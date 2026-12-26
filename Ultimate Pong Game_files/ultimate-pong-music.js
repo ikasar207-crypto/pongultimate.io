@@ -105,5 +105,60 @@
     };
     render();return panel;
   }
-  window.PongMusic={createControls};
+  // Original upbeat, feel-good instrumental loop for playing Pong.
+  // It is generated locally with Web Audio; no external song or genre imitation.
+  let musicContext=null,musicMaster=null,musicTimer=null,musicOn=false,musicBar=0;
+  const tempo=104,beat=60/tempo;
+  const progressions=[
+    {chord:[261.63,329.63,392.00],bass:130.81,melody:[523.25,587.33,659.25,587.33,493.88,523.25,587.33,659.25]},
+    {chord:[196.00,246.94,293.66],bass:98.00,melody:[493.88,587.33,659.25,587.33,440.00,493.88,587.33,659.25]},
+    {chord:[220.00,261.63,329.63],bass:110.00,melody:[523.25,659.25,783.99,659.25,587.33,523.25,493.88,523.25]},
+    {chord:[174.61,220.00,261.63],bass:87.31,melody:[440.00,523.25,587.33,659.25,587.33,523.25,493.88,440.00]}
+  ];
+  function tone(freq,when,duration,level,type='triangle',endFreq=null){
+    const osc=musicContext.createOscillator(),gain=musicContext.createGain();
+    osc.type=type;osc.frequency.setValueAtTime(freq,when);
+    if(endFreq)osc.frequency.exponentialRampToValueAtTime(endFreq,when+duration);
+    gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(level,when+.018);
+    gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
+    osc.connect(gain);gain.connect(musicMaster);osc.start(when);osc.stop(when+duration+.03);
+  }
+  function noiseHit(when,duration,level,highpass){
+    const length=Math.ceil(musicContext.sampleRate*duration),buffer=musicContext.createBuffer(1,length,musicContext.sampleRate),data=buffer.getChannelData(0);
+    for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
+    const src=musicContext.createBufferSource(),filter=musicContext.createBiquadFilter(),gain=musicContext.createGain();
+    src.buffer=buffer;filter.type='highpass';filter.frequency.value=highpass;
+    gain.gain.setValueAtTime(level,when);gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
+    src.connect(filter);filter.connect(gain);gain.connect(musicMaster);src.start(when);src.stop(when+duration);
+  }
+  function scheduleMusicBar(){
+    if(!musicOn||!musicContext)return;
+    const now=musicContext.currentTime+.04,bar=progressions[musicBar++%progressions.length];
+    // Warm, bright chord stabs and a gentle repeating bass groove.
+    for(let beatIndex=0;beatIndex<4;beatIndex++){
+      const t=now+beatIndex*beat;
+      bar.chord.forEach((f,i)=>tone(f,t,.34,.025,'sine'));
+      tone(bar.bass*(beatIndex%2?1.5:1),t,.28,.085,'triangle');
+      // Light kick on the first and third beats, soft snare on the others.
+      if(beatIndex===0||beatIndex===2)tone(105,t,.16,.10,'sine',48);
+      else noiseHit(t,.10,.025,1400);
+      noiseHit(t+beat/2,.035,.008,6500);
+    }
+    // A catchy, simple melodic hook that changes with each chord.
+    bar.melody.forEach((f,i)=>{
+      const t=now+i*(beat/2)+.02;
+      tone(f,t,.22,i%4===0?.052:.034,'triangle');
+    });
+    musicTimer=setTimeout(scheduleMusicBar,beat*4*1000);
+  }
+  async function toggleCalm(){
+    if(musicOn){musicOn=false;if(musicTimer)clearTimeout(musicTimer);musicTimer=null;
+      if(musicMaster&&musicContext)musicMaster.gain.setTargetAtTime(0,musicContext.currentTime,.18);return false}
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return false;
+    try{
+      if(!musicContext){musicContext=new AudioCtx();musicMaster=musicContext.createGain();musicMaster.gain.value=0;musicMaster.connect(musicContext.destination)}
+      await musicContext.resume();musicOn=true;musicMaster.gain.setTargetAtTime(.72,musicContext.currentTime,.22);scheduleMusicBar();return true;
+    }catch{return false}
+  }
+  window.PongMusic={createControls,toggleCalm,isCalmPlaying:()=>calmOn};
 })();

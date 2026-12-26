@@ -352,7 +352,7 @@ button:focus-visible{outline:2px solid #85f8ff;outline-offset:3px}
 <nav class="nav homeOnly" aria-label="Main navigation">
 <button class="pill" id="locker">▣ Locker</button><button class="pill" id="leader">♜ Leaderboard</button>
 <button class="round" id="info" title="How to play">ⓘ</button>
-<button class="round" id="music" title="Audio settings">♫</button><button class="pill" id="powerGuide">Power-ups</button>
+<button class="round" id="music" title="Audio settings">♫</button><button class="pill" id="calmMusicToggle" type="button" aria-pressed="false">♫ Music: Off</button><button class="pill" id="powerGuide">Power-ups</button>
 <button class="pill" id="updatesNav">Update Log</button>
 </nav>
 <div class="homeRight homeOnly"><button class="pill" id="homeCoins"><span class="coinIcon">★</span><span class="coinCount">29</span></button><button id="friendsNav" class="pill" title="Friends and private matches">👥 Friends</button><button class="pill" id="guest">♙ Profile</button></div>
@@ -897,7 +897,7 @@ function saveProfile(){try{localStorage.setItem('cloudrally-profile',JSON.string
 let goalTime=0,goalCenters=[mid,mid],movingGoals=true;
 try{movingGoals=localStorage.getItem('ultimate-pong-moving-goals')!=='off'}catch{}
 let powerFx=PongContent.createFx(), slowKind=2, pointerTarget=null, extraBalls=[];
-let items=[],trail=[],particles=[],rings=[],powerAnimations=[],history=[],replay=[],effectsOn=true,darkTime=0,darkSide=0,shield=[0,0],freeze=[0,0],wide=[0,0],stripe=[0,0],slow=0,lastTouch=0,boostUntil=-1,lastHit=-10,hitBoost=false,goalSide=0,winner=0,notice='',noticeTime=0,target=240,pointerActive=false,keys=new Set(),aiTarget=240,aiThink=0,frameTime=0,acc=0,scale=1;
+let items=[],powerupsUsedSinceWave=0,trail=[],particles=[],rings=[],powerAnimations=[],history=[],replay=[],effectsOn=true,darkTime=0,darkSide=0,shield=[0,0],freeze=[0,0],wide=[0,0],stripe=[0,0],slow=0,lastTouch=0,boostUntil=-1,lastHit=-10,hitBoost=false,goalSide=0,winner=0,notice='',noticeTime=0,target=240,pointerActive=false,keys=new Set(),aiTarget=240,aiThink=0,frameTime=0,acc=0,scale=1;
 let coins=0,coinFlights=[];
 try{let saved=localStorage.getItem('cloudrally-coins');if(saved!==null&&Number.isFinite(Number(saved)))coins=Math.max(0,Math.floor(Number(saved)))}catch{}
 function earnCoin(x,y,n=1,visual=true){
@@ -943,11 +943,11 @@ function coin(x,y,r){
 }
 function spawnItems(){
   if(mode==='challenge'){items=[];return}
-  let pool=[...enabledKinds];items=[];if(!pool.length)return;
+  let pool=[...enabledKinds];items=[];powerupsUsedSinceWave=0;if(!pool.length)return;
   for(let i=pool.length-1;i>0;i--){let j=Math.floor(rand()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
-  for(let i=0;i<Math.min(5,pool.length);i++){
-    let x,y,ok=false;for(let tries=0;tries<80&&!ok;tries++){x=145+rand()*710;y=32+rand()*416;ok=items.every(q=>Math.hypot(q.x-x,q.y-y)>66)&&Math.hypot(x-ball.x,y-ball.y)>45}
-    if(ok)items.push({x,y,kind:pool[i],respawn:0});
+  for(let i=0;i<11;i++){
+    let x,y,ok=false;for(let tries=0;tries<100&&!ok;tries++){x=145+rand()*710;y=32+rand()*416;ok=items.every(q=>Math.hypot(q.x-x,q.y-y)>52)&&Math.hypot(x-ball.x,y-ball.y)>45}
+    if(ok)items.push({x,y,kind:pool[i%pool.length],respawn:0});
   }
 }
 function notify(s){notice=s;noticeTime=1.35}
@@ -1117,7 +1117,17 @@ function applyItem(q,b=ball,side=lastTouch){
   addBurst(q.x,q.y,kinds[k].col);
   powerAnimations.push({kind:k,x:q.x,y:q.y,color:kinds[k].col,age:0,life:1.18,seed:rand()*Math.PI*2});
   if(powerAnimations.length>24)powerAnimations.shift();
-  q.respawn=7+rand()*6;
+  q.respawn=Infinity;
+  powerupsUsedSinceWave++;
+  if(powerupsUsedSinceWave>=5){
+    powerupsUsedSinceWave=0;
+    const pool=[...enabledKinds];
+    for(const orb of items){
+      orb.x=145+rand()*710;orb.y=30+rand()*420;orb.respawn=0;
+      if(pool.length)orb.kind=pool[Math.floor(rand()*pool.length)];
+    }
+    notify('11 power-up orbs respawned!');
+  }
 }
 
 function advanceRallyBall(b,dt,primary,previous=paddles){
@@ -1797,6 +1807,7 @@ function audioSettings(){
   find('.sfxClear').onclick=async()=>{await SFX.clear(select.value);refresh()};
 }
 $('music').onclick=audioSettings;$('musicGame').onclick=audioSettings;$('soundGame').onclick=audioSettings;
+$('calmMusicToggle').onclick=async()=>{const playing=await window.PongMusic.toggleCalm();$('calmMusicToggle').textContent=playing?'♫ Calm music: On':'♫ Music: Off';$('calmMusicToggle').setAttribute('aria-pressed',playing?'true':'false');};
 document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('.soundTools'))SFX.play('ui_click')});
 new ResizeObserver(resize).observe(stage);reset();goHome();resize();requestAnimationFrame(frame);
 </script>
