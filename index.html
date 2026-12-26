@@ -932,9 +932,9 @@ const DAILY_QUESTS=[
   {id:'match3',label:'Play 3 matches',key:'matches',target:3,reward:50}
 ];
 function localDayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function freshDailyQuests(){return {day:localDayKey(),progress:{matches:0,goals:0,powerups:0,coins:0},claimed:[]}}
+function freshDailyQuests(){return {day:localDayKey(),progress:{matches:0,goals:0,powerups:0,coins:0},claimed:[],mysteryBoxClaimed:false}}
 let dailyQuestState=freshDailyQuests();
-try{const saved=JSON.parse(localStorage.getItem('ultimate-pong-daily-quests')||'null');if(saved&&saved.day===localDayKey())dailyQuestState={...dailyQuestState,...saved,progress:{...dailyQuestState.progress,...(saved.progress||{})},claimed:Array.isArray(saved.claimed)?saved.claimed:[]};}catch{}
+try{const saved=JSON.parse(localStorage.getItem('ultimate-pong-daily-quests')||'null');if(saved&&saved.day===localDayKey())dailyQuestState={...dailyQuestState,...saved,progress:{...dailyQuestState.progress,...(saved.progress||{})},claimed:Array.isArray(saved.claimed)?saved.claimed:[],mysteryBoxClaimed:!!saved.mysteryBoxClaimed};}catch{}
 function saveDailyQuests(){try{localStorage.setItem('ultimate-pong-daily-quests',JSON.stringify(dailyQuestState))}catch{}}
 function ensureDailyQuests(){if(dailyQuestState.day!==localDayKey()){dailyQuestState=freshDailyQuests();saveDailyQuests()}}
 function dailyQuestProgress(key,amount=1){ensureDailyQuests();if(!dailyQuestState.progress||!(key in dailyQuestState.progress))return;dailyQuestState.progress[key]=Math.min(999,(dailyQuestState.progress[key]||0)+amount);
@@ -1717,7 +1717,19 @@ function dailyQuestDialog(){
     const bar=document.createElement('div');bar.className='dailyQuestProgress';const fill=document.createElement('i');fill.style.width=(value/q.target*100)+'%';bar.append(fill);
     row.append(name,reward,meta,bar);panel.append(row);
   }
-  if(completed===5){const done=document.createElement('strong');done.textContent='✓ All five daily quests completed!';done.style.color='#9de9bd';panel.append(done)}
+  if(completed===5){
+    const done=document.createElement('strong');done.textContent='✓ All five daily quests completed!';done.style.color='#9de9bd';panel.append(done);
+    const box=document.createElement('button');box.type='button';box.className='primary';box.textContent=dailyQuestState.mysteryBoxClaimed?'Mystery Box claimed · 5 coins':'🎁 Open Mystery Box · 5 coins';box.disabled=!!dailyQuestState.mysteryBoxClaimed;
+    box.addEventListener('click',()=>{
+      ensureDailyQuests();
+      if(dailyQuestState.mysteryBoxClaimed||DAILY_QUESTS.some(q=>!dailyQuestState.claimed.includes(q.id)))return;
+      dailyQuestState.mysteryBoxClaimed=true;coins+=5;
+      try{localStorage.setItem('cloudrally-coins',String(coins))}catch{}
+      document.querySelectorAll('.coinCount').forEach(e=>e.textContent=coins);
+      saveDailyQuests();box.textContent='Mystery Box claimed · 5 coins';box.disabled=true;SFX.play('coin');
+    });
+    panel.append(box);
+  }
   $('dialogOptions').before(panel);
 }
 function skinDialog(){
