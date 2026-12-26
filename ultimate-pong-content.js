@@ -156,8 +156,19 @@
     ]
   };
 
+  // Shop price rebalance: increase costs progressively without making them excessive.
+  // Examples: 10 -> 20, 50 -> 70, and 100 -> 125 coins.
+  function adjustedSkinPrice(base){
+    if(base<=0)return 0;
+    let increase;
+    if(base<=10)increase=10;
+    else if(base<=50)increase=10+(base-10)*0.25;
+    else if(base<=100)increase=20+(base-50)*0.10;
+    else increase=25+(base-100)*0.10;
+    return Math.round(base+increase);
+  }
   const originalSkins=skinData.map(([id,name,a,b,d,pattern],i)=>({
-    id,name,colors:[a,b,d],pattern,price:Math.round(i*150/49),index:i
+    id,name,colors:[a,b,d],pattern,price:adjustedSkinPrice(Math.round(i*150/49)),index:i
   }));
   const bonusSkins=Object.entries(bonusSkinData).flatMap(([rarity,rows])=>rows.map(([name,a,b,d,pattern])=>({
     id:'rng-'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),name,colors:[a,b,d],pattern,
