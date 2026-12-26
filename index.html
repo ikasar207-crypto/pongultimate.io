@@ -58,7 +58,7 @@ button:focus-visible{outline:2px solid #85f8ff;outline-offset:3px}
 
 .dailyQuestTab{position:absolute;left:2.2%;top:43%;z-index:6;display:none;align-items:center;gap:7px;padding:11px 13px;border:1px solid #e9bd69;border-radius:0 14px 14px 0;background:linear-gradient(135deg,#49306e,#21183e);color:#fff2c5;font-weight:900;box-shadow:0 5px 18px #09051e99;cursor:pointer;writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.04em}
 .stage.home .dailyQuestTab{display:flex}.dailyQuestTab span{font-size:18px;writing-mode:horizontal-tb;transform:rotate(180deg)}
-.dailyQuestTools{display:grid;gap:9px;margin:12px 0;text-align:left}.dailyQuestRow{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:9px 11px;border:1px solid #8c79bd66;border-radius:10px;background:#171d3d;color:#f1edff;font-size:12px}.dailyQuestRow small{color:#c7bde9}.dailyQuestRow strong{color:#ffe18c}.dailyQuestProgress{grid-column:1/-1;height:6px;border-radius:8px;background:#090f28;overflow:hidden}.dailyQuestProgress i{display:block;height:100%;background:linear-gradient(90deg,#62e8dc,#ffe07a);border-radius:8px}.dailyQuestRow.done{border-color:#73d9a5;background:#172e39}.dailyQuestTools .mysteryClaim{padding:11px;border:1px solid #f5d17b;border-radius:12px;background:linear-gradient(120deg,#6a3c9a,#9b5c39);color:#fff4c9;font-weight:900}
+.dailyQuestTools{display:grid;gap:9px;margin:12px 0;text-align:left}.dailyQuestRow{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:9px 11px;border:1px solid #8c79bd66;border-radius:10px;background:#171d3d;color:#f1edff;font-size:12px}.dailyQuestRow small{color:#c7bde9}.dailyQuestRow strong{color:#ffe18c}.dailyQuestProgress{grid-column:1/-1;height:6px;border-radius:8px;background:#090f28;overflow:hidden}.dailyQuestProgress i{display:block;height:100%;background:linear-gradient(90deg,#62e8dc,#ffe07a);border-radius:8px}.dailyQuestRow.done{border-color:#73d9a5;background:#172e39}
 @media(max-width:700px){.dailyQuestTab{left:0;top:39%;padding:8px 9px;font-size:10px}.dailyQuestRow{font-size:11px}}
 .coinIcon{width:15px;height:15px;border-radius:50%;display:inline-grid;place-items:center;background:linear-gradient(#fff59b,#ffb719);color:#865113;border:1px solid #ffe588;font-size:10px;box-shadow:0 0 7px #ffcb4d88}
 .homePanel{position:absolute;z-index:2;left:50%;top:52%;transform:translateX(-50%);width:min(48%,650px);display:none;gap:clamp(6px,1vw,15px);justify-content:center}
@@ -932,7 +932,7 @@ const DAILY_QUESTS=[
   {id:'match3',label:'Play 3 matches',key:'matches',target:3,reward:50}
 ];
 function localDayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function freshDailyQuests(){return {day:localDayKey(),progress:{matches:0,goals:0,powerups:0,coins:0},claimed:[],boxClaimed:false}}
+function freshDailyQuests(){return {day:localDayKey(),progress:{matches:0,goals:0,powerups:0,coins:0},claimed:[]}}
 let dailyQuestState=freshDailyQuests();
 try{const saved=JSON.parse(localStorage.getItem('ultimate-pong-daily-quests')||'null');if(saved&&saved.day===localDayKey())dailyQuestState={...dailyQuestState,...saved,progress:{...dailyQuestState.progress,...(saved.progress||{})},claimed:Array.isArray(saved.claimed)?saved.claimed:[]};}catch{}
 function saveDailyQuests(){try{localStorage.setItem('ultimate-pong-daily-quests',JSON.stringify(dailyQuestState))}catch{}}
@@ -1706,7 +1706,7 @@ $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeDialog()})
 function dailyQuestDialog(){
   ensureDailyQuests();
   const completed=DAILY_QUESTS.filter(q=>dailyQuestState.claimed.includes(q.id)).length;
-  openDialog('Daily Quests',`Five quests refresh every day. Complete all five to open a mystery box. ${completed}/5 completed.`);
+  openDialog('Daily Quests',`Five quests refresh every day. Each quest gives its listed coin reward. ${completed}/5 completed.`);
   const panel=document.createElement('div');panel.className='dailyQuestTools';
   for(const q of DAILY_QUESTS){
     const value=Math.min(q.target,dailyQuestState.progress[q.key]||0),done=dailyQuestState.claimed.includes(q.id);
@@ -1717,22 +1717,8 @@ function dailyQuestDialog(){
     const bar=document.createElement('div');bar.className='dailyQuestProgress';const fill=document.createElement('i');fill.style.width=(value/q.target*100)+'%';bar.append(fill);
     row.append(name,reward,meta,bar);panel.append(row);
   }
-  const box=document.createElement('button');box.type='button';box.className='mysteryClaim';
-  const allDone=completed===5;
-  box.textContent=dailyQuestState.boxClaimed?'🎁 Mystery box claimed':allDone?'🎁 Open your mystery box':'🔒 Mystery box · Complete all 5 quests';
-  box.disabled=!allDone||dailyQuestState.boxClaimed;
-  box.onclick=()=>{
-    const locked=PongContent.skins.filter(s=>!unlocked.has(s.id));
-    if(!locked.length){coins+=500;try{localStorage.setItem('cloudrally-coins',String(coins))}catch{}document.querySelectorAll('.coinCount').forEach(e=>e.textContent=coins);dailyQuestState.boxClaimed=true;saveDailyQuests();box.textContent='🎁 All skins owned · +500 coins';box.disabled=true;return;}
-    const tierRoll=Math.random();let edge=0,chosenTier=rngTiers[rngTiers.length-1];
-    for(const tier of rngTiers){edge+=rngTierChance(tier);if(tierRoll<edge){chosenTier=tier;break}}
-    let pool=locked.filter(s=>rngSkinTiers.get(s.id)?.name===chosenTier.name);if(!pool.length)pool=locked;
-    const skin=pool[Math.floor(Math.random()*pool.length)];unlocked.add(skin.id);ballSkin=skin.id;saveProfile();syncControls();SFX.play('skin_unlock');
-    dailyQuestState.boxClaimed=true;saveDailyQuests();
-    box.textContent='✨ '+skin.name+' · '+(rngSkinTiers.get(skin.id)?.name||'Special')+' skin unlocked!';box.disabled=true;
-    const preview=document.createElement('canvas');preview.width=100;preview.height=100;PongContent.paintSkin(preview.getContext('2d'),50,50,43,skin.id);panel.insertBefore(preview,box);
-  };
-  panel.append(box);$('dialogOptions').before(panel);
+  if(completed===5){const done=document.createElement('strong');done.textContent='✓ All five daily quests completed!';done.style.color='#9de9bd';panel.append(done)}
+  $('dialogOptions').before(panel);
 }
 function skinDialog(){
   openDialog('Skin shop',PongContent.skins.length+' ball designs. Original skins use coins. New skins are unlocked in Ball RNG.');
