@@ -1882,6 +1882,50 @@ $('music').onclick=audioSettings;$('musicGame').onclick=audioSettings;$('soundGa
 $('calmMusicToggle').onclick=async()=>{const playing=await window.PongMusic.toggleCalm();$('calmMusicToggle').textContent=playing?'♫ Calm music: On':'♫ Music: Off';$('calmMusicToggle').setAttribute('aria-pressed',playing?'true':'false');};
 document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('.soundTools'))SFX.play('ui_click')});
 new ResizeObserver(resize).observe(stage);reset();goHome();resize();requestAnimationFrame(frame);
+window.__ultimatePongPlaytimeState=()=>({phase,paused,opponent,coinHuntOpen:!$('coinHuntPage').hidden});
+</script>
+<script>
+(()=>{
+  const milestones=[{seconds:300,coins:15,label:'5 minutes'},{seconds:1200,coins:20,label:'20 minutes'},{seconds:2400,coins:40,label:'40 minutes'},{seconds:3600,coins:130,label:'1 hour'}];
+  const key='ultimate-pong-playtime-rewards-v1';
+  let data={seconds:0,claimed:[]};
+  try{const saved=JSON.parse(localStorage.getItem(key)||'{}');data.seconds=Math.max(0,Number(saved.seconds)||0);data.claimed=Array.isArray(saved.claimed)?saved.claimed.filter(Number.isInteger):[]}catch{}
+  const card=document.createElement('section');card.id='playtimeRewardsCard';card.setAttribute('aria-label','Playtime rewards');
+  card.innerHTML='<div class="ptrHead"><span class="ptrIcon">◷</span><div><b>Playtime Rewards</b><small>Play matches and earn free coins</small></div><strong class="ptrTotal">0/4</strong></div><div class="ptrProgress"><i></i></div><div class="ptrNext"></div><div class="ptrMilestones"></div>';
+  const style=document.createElement('style');style.textContent=`
+  #playtimeRewardsCard{grid-column:1/-1;width:100%;max-width:760px;margin:10px auto 4px;padding:15px 18px;border:1px solid #8f83d8;border-radius:17px;background:linear-gradient(120deg,#22234d,#33275c);color:#fff;box-shadow:0 8px 22px #090b2555;text-align:left}
+  #playtimeRewardsCard .ptrHead{display:flex;align-items:center;gap:11px}.ptrIcon{font-size:27px;color:#ffe18a}.ptrHead>div{flex:1}.ptrHead b{display:block;font-size:17px}.ptrHead small{display:block;color:#c9c9ec;margin-top:2px}.ptrTotal{font-size:13px;color:#ffe18a}
+  #playtimeRewardsCard .ptrProgress{height:8px;background:#11152f;border-radius:9px;overflow:hidden;margin:12px 0 7px}.ptrProgress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8e7cff,#ffe18a);border-radius:9px;transition:width .25s}
+  #playtimeRewardsCard .ptrNext{font-size:12px;color:#d8d9f7;margin-bottom:10px}.ptrMilestones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.ptrMilestones>div{padding:8px 6px;border-radius:10px;background:#ffffff0d;border:1px solid #ffffff1c;text-align:center}.ptrMilestones b{display:block;color:#ffe18a;font-size:14px}.ptrMilestones small{display:block;color:#d4d4ef;font-size:11px;margin-top:2px}.ptrMilestones .earned{border-color:#75e5a2;background:#55cf8c18}.ptrMilestones .earned b{color:#8df0b0}
+  @media(max-width:560px){#playtimeRewardsCard{padding:12px}.ptrMilestones{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  `;document.head.append(style);
+  const landing=document.getElementById('landing');if(landing)landing.append(card);
+  const $=sel=>card.querySelector(sel);
+  function persist(){try{localStorage.setItem(key,JSON.stringify(data))}catch{}}
+  function render(){
+    const claimed=milestones.filter((m,i)=>data.claimed.includes(i)).length;
+    $('.ptrTotal').textContent=claimed+'/4 claimed';
+    const next=milestones.find((m,i)=>!data.claimed.includes(i));
+    const progress=next?Math.min(100,Math.max(0,(data.seconds-(milestones[milestones.indexOf(next)-1]?.seconds||0))/(next.seconds-(milestones[milestones.indexOf(next)-1]?.seconds||0))*100)):100;
+    $('.ptrProgress i').style.width=progress+'%';
+    $('.ptrNext').textContent=next?`${Math.floor(data.seconds/60)} min played · Next: ${next.label} for ${next.coins} coins`:'All playtime rewards claimed!';
+    $('.ptrMilestones').innerHTML=milestones.map((m,i)=>`<div class="${data.claimed.includes(i)?'earned':''}"><b>${data.claimed.includes(i)?'✓ ':''}${m.coins} coins</b><small>${m.label}</small></div>`).join('');
+  }
+  function award(){
+    let changed=false;
+    milestones.forEach((m,i)=>{if(data.seconds>=m.seconds&&!data.claimed.includes(i)){data.claimed.push(i);if(typeof window.earnCoin==='function')window.earnCoin(500,240,m.coins,false);changed=true;}});
+    if(changed){persist();render()}
+  }
+  let last=Date.now();
+  setInterval(()=>{
+    const now=Date.now(),elapsed=Math.min(5,Math.max(0,(now-last)/1000));last=now;
+    try{const state=window.__ultimatePongPlaytimeState?.();const playing=state&&['countdown','intro','play','goal','replay','level'].includes(state.phase)&&!state.paused&&!state.coinHuntOpen;
+      if(playing){data.seconds+=elapsed;award();persist();render();}}
+    catch(e){console.warn('Playtime rewards tracking paused:',e)}
+  },1000);
+  window.addEventListener('storage',e=>{if(e.key===key){try{const v=JSON.parse(e.newValue||'{}');data.seconds=Math.max(data.seconds,Number(v.seconds)||0);data.claimed=[...new Set([...data.claimed,...(Array.isArray(v.claimed)?v.claimed:[])])];render()}catch{}}});
+  render();
+})();
 </script>
 <script src="./Ultimate Pong Game_files/ultimate-pong-timers.js"></script>
 <script src="./Ultimate Pong Game_files/ultimate-pong-client.js"></script>
