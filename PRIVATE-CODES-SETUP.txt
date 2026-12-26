@@ -1,0 +1,15 @@
+ULTIMATE PONG — PRIVATE CODES
+
+This update adds a Private Codes card under Single Player. One player creates a room and shares the six-digit code. A second player enters the same code. Matches are 1-versus-1 and first to five points wins.
+
+FIREBASE
+The website uses the Firebase Realtime Database project configured in private-codes.js. The Firebase web configuration is intended for browser use; it is not a server credential. Never add a Firebase service-account JSON/private key to this website.
+
+IMPORTANT SECURITY WARNING
+The Firebase Realtime Database was created in Test mode. Test mode allows broad public database access temporarily and is not safe for a public game. Before publicly sharing the website, configure Firebase Authentication (anonymous sign-in is suitable as a starting point) and database rules that limit each player to their own room/player slot. Do not leave unrestricted test-mode rules enabled. Anyone who can access an open database can read, overwrite, or delete room data.
+
+DEPLOY
+Upload the contents of pongultimate.io-main to the root of the GitHub Pages repository, keeping the "Ultimate Pong Game_files" folder and private-codes.js beside index.html. The module imports Firebase SDK 13.5.1 from Google's CDN, so players need an internet connection.
+
+LIMITATIONS
+This first private-code implementation is a lightweight 1v1 paddle match (first to five). It is separate from the existing CPU power-up modes and does not synchronize the existing solo power-ups, skins, quests, or friends/account system. A host browser simulates the ball and publishes the match state to Realtime Database. Both players must remain connected.

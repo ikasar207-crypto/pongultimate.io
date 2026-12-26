@@ -101,7 +101,7 @@ button:focus-visible{outline:2px solid #85f8ff;outline-offset:3px}
 .backgroundMusicTools{display:grid;gap:8px;padding:10px;border:1px solid #a88ee655;border-radius:12px;background:#231b42}
 .backgroundMusicTools strong{color:#e5c9ff}.musicTrackName,.musicStatus,.backgroundMusicTools small{font-size:12px;color:#c8c0e7}
 .backgroundMusicTools button:disabled{opacity:.55;cursor:default}
-@media(max-width:700px){.selectPanel:has(#challengeCard){width:94%}.homePanel{width:75%}.selectPanel{width:min(88%,420px)}.nav,.hudbuttons,.homeRight{top:2%}.nav{left:2%}.hudbuttons,.homeRight{right:2%}.pill{padding:5px 7px}.footer{gap:3px;bottom:2%}.mini{padding:3px 5px}.stage.ready .menu .play{margin-top:12vh}.menu{width:85%}}
+@media(max-width:700px){.selectPanel .cards{flex-wrap:wrap}.selectPanel .cardBtn{flex:1 1 42%}.selectPanel:has(#challengeCard){width:94%}.homePanel{width:75%}.selectPanel{width:min(88%,420px)}.nav,.hudbuttons,.homeRight{top:2%}.nav{left:2%}.hudbuttons,.homeRight{right:2%}.pill{padding:5px 7px}.footer{gap:3px;bottom:2%}.mini{padding:3px 5px}.stage.ready .menu .play{margin-top:12vh}.menu{width:85%}}
 @media(orientation:portrait){main{display:grid;place-items:center}.stage{height:min(100dvh,75vw)}body{background:radial-gradient(ellipse at center,#69344f,#0b1230 75%)}.stage.ready .menu .play{margin-top:8vw}}
 .stage.celebrate .hudbuttons,.stage.celebrate .footer{opacity:.45}
 @media(max-width:850px){.footer>span{display:none}.footer{gap:4px}}
@@ -476,6 +476,7 @@ button:focus-visible{outline:2px solid #85f8ff;outline-offset:3px}
 <div class="cards">
 <button class="cardBtn blue" id="classicCard"><svg viewBox="0 0 100 60"><g transform="rotate(14 32 30)"><rect x="24" y="5" width="12" height="48" rx="6" fill="#63f5ff"></rect></g><path d="M39 33L67 15" stroke="#94eaff" stroke-width="6" opacity=".6"></path><circle cx="73" cy="13" r="9" fill="white"></circle></svg><b>Classic Mode</b><small>FUN MODE</small><p>Pick power-ups and winning score. Play against the CPU.</p></button>
 <button class="cardBtn warm" id="endlessCard"><svg viewBox="0 0 100 60"><circle cx="50" cy="29" r="20" fill="#efad1e" stroke="#fff29a" stroke-width="2"></circle><path d="M50 13l4 11 12 1-9 8 3 12-10-7-10 7 3-12-9-8 12-1z" fill="#fff09b"></path></svg><b>Endless</b><small>EARN COINS</small><p>First to 5 against the CPU. Win a level for a coin and a skin spin.</p></button>
+<button class="cardBtn" id="privateCodeCard" style="--edge:#a78bfa;--light:#34265d"><svg viewBox="0 0 100 60"><rect x="25" y="23" width="50" height="31" rx="6" fill="#49377e" stroke="#c8b4ff" stroke-width="3"></rect><path d="M35 23v-8a15 15 0 0 1 30 0v8" fill="none" stroke="#e5d9ff" stroke-width="5"></path><circle cx="50" cy="37" r="4" fill="#fff0a5"></circle><path d="M50 40v7" stroke="#fff0a5" stroke-width="3"></path></svg><b>Private Codes</b><small>PLAY WITH A FRIEND</small><p>Enter the same code as a friend to play a live online 1v1 match.</p></button>
 <button class="cardBtn challengeCard" id="challengeCard"><svg viewBox="0 0 100 60"><path d="M12 13h76l-7 35H19z" fill="#453177" stroke="#d79cff" stroke-width="2"></path><path d="M50 14v34" stroke="#ad97ff" stroke-width="2" stroke-dasharray="4 3"></path><path d="M8 21l-5 8 5 8M92 21l5 8-5 8" fill="none" stroke="#ffdb81" stroke-width="3" stroke-linecap="round"></path><circle cx="61" cy="25" r="8" fill="#fff0a5"></circle></svg><b>Challenge</b><small>SURVIVE</small><p>Speed increases by 0.5× every 3 seconds. The table grows to 4× its size over 20 seconds. First miss is out.</p></button></div><p>Play as a guest or create a profile for friends.</p><p><button class="mini" id="selectDifficulty">Bot difficulty</button></p>
 </div>
 <div class="menu" id="menu" hidden="">
@@ -1823,7 +1824,7 @@ function localDialog(){
 }
 $('dailyQuestTab').onclick=dailyQuestDialog;
 $('singleCard').onclick=singleSelect;$('backHome').onclick=()=>{$('landing').hidden=false;$('selectPanel').hidden=true};
-$('classicCard').onclick=()=>enterGame('classic','cpu');$('endlessCard').onclick=()=>enterGame('endless','cpu');$('challengeCard').onclick=()=>enterGame('challenge','cpu');$('rngHomeCard').onclick=openRngPage;
+$('privateCodeCard').onclick=()=>window.PrivateCodeGame?.open();$('classicCard').onclick=()=>enterGame('classic','cpu');$('endlessCard').onclick=()=>enterGame('endless','cpu');$('challengeCard').onclick=()=>enterGame('challenge','cpu');$('rngHomeCard').onclick=openRngPage;
 $('headCard').onclick=localDialog;
 $('friendsCard').onclick=()=>openDialog('Play with Friends','Friends and invitations require an online account service. Local two-player matches are available on this device.',[
   {label:'Play local 1v1',action:()=>{closeDialog();enterGame('classic','local')}}
@@ -1876,6 +1877,7 @@ new ResizeObserver(resize).observe(stage);reset();goHome();resize();requestAnima
 <script src="./Ultimate Pong Game_files/ultimate-pong-client.js"></script>
 <script src="./coin-hunt.js"></script>
 <script src="./ball-vs-ball.js"></script>
+<script type="module" src="./private-codes.js"></script>
 
 
 
