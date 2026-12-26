@@ -967,12 +967,23 @@ function coin(x,y,r){
 }
 function spawnItems(){
   if(mode==='challenge'){items=[];return}
-  let pool=[...enabledKinds];items=[];powerupsUsedSinceWave=0;if(!pool.length)return;
+  const pool=[...enabledKinds];items=[];powerupsUsedSinceWave=0;if(!pool.length)return;
   for(let i=pool.length-1;i>0;i--){let j=Math.floor(rand()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
-  for(let i=0;i<11;i++){
+  const count=5+Math.floor(rand()*6); // 5–10 orbs at the start of each game
+  for(let i=0;i<count;i++){
     let x,y,ok=false;for(let tries=0;tries<100&&!ok;tries++){x=145+rand()*710;y=32+rand()*416;ok=items.every(q=>Math.hypot(q.x-x,q.y-y)>52)&&Math.hypot(x-ball.x,y-ball.y)>45}
     if(ok)items.push({x,y,kind:pool[i%pool.length],respawn:0});
   }
+}
+function respawnOrbWave(){
+  if(mode==='challenge'||!enabledKinds.size)return;
+  const pool=[...enabledKinds],count=5+Math.floor(rand()*6);items=[];
+  for(let i=pool.length-1;i>0;i--){let j=Math.floor(rand()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  for(let i=0;i<count;i++){
+    let x,y,ok=false;for(let tries=0;tries<100&&!ok;tries++){x=145+rand()*710;y=30+rand()*420;ok=items.every(q=>Math.hypot(q.x-x,y-q.y)>52)&&Math.hypot(x-ball.x,y-ball.y)>45}
+    if(ok)items.push({x,y,kind:pool[i%pool.length],respawn:0});
+  }
+  powerupsUsedSinceWave=0;notify(items.length+' power-up orbs respawned!');
 }
 function notify(s){notice=s;noticeTime=1.35}
 function showMenu(title,button,hint){$('menuTitle').textContent=title;$('play').textContent='▶  '+button;$('menuHint').textContent=hint;$('menu').hidden=false}
@@ -1144,15 +1155,8 @@ function applyItem(q,b=ball,side=lastTouch){
   if(powerAnimations.length>24)powerAnimations.shift();
   q.respawn=Infinity;
   powerupsUsedSinceWave++;
-  if(powerupsUsedSinceWave>=5){
-    powerupsUsedSinceWave=0;
-    const pool=[...enabledKinds];
-    for(const orb of items){
-      orb.x=145+rand()*710;orb.y=30+rand()*420;orb.respawn=0;
-      if(pool.length)orb.kind=pool[Math.floor(rand()*pool.length)];
-    }
-    notify('11 power-up orbs respawned!');
-  }
+  const remaining=items.filter(orb=>orb.respawn!==Infinity&&orb.respawn<=0).length;
+  if(remaining<=4)respawnOrbWave();
 }
 
 function advanceRallyBall(b,dt,primary,previous=paddles){
