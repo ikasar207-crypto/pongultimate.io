@@ -1,0 +1,109 @@
+// Background music uses a supplied audio file. No music is synthesized here.
+(() => {
+  const audio=new Audio();audio.loop=true;audio.preload='metadata';
+  let enabled=true,volume=.25,localTrack=null,sharedUrl=null,objectUrl=null,controls=null,revision=0,status='';
+  try{
+    const prefs=JSON.parse(localStorage.getItem('ultimate-pong-music-settings')||'{}');
+    enabled=prefs.enabled!==false;
+    if(Number.isFinite(prefs.volume))volume=Math.max(0,Math.min(1,prefs.volume));
+  }catch{}
+  audio.volume=volume;
+  function savePrefs(){
+    try{localStorage.setItem('ultimate-pong-music-settings',JSON.stringify({enabled,volume}))}catch{}
+  }
+  const dbReady=new Promise(resolve=>{
+    try{
+      const req=indexedDB.open('ultimate-pong-music',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('tracks');
+      req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null);
+    }catch{resolve(null)}
+  });
+  async function readTrack(){
+    const db=await dbReady;if(!db)return null;
+    return new Promise(resolve=>{
+      try{const req=db.transaction('tracks','readonly').objectStore('tracks').get('background');
+        req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>resolve(null)}catch{resolve(null)}
+    });
+  }
+  async function writeTrack(file){
+    const db=await dbReady;if(!db)return false;
+    return new Promise(resolve=>{
+      try{const tx=db.transaction('tracks','readwrite'),store=tx.objectStore('tracks');
+        file?store.put(file,'background'):store.delete('background');
+        tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false);
+      }catch{resolve(false)}
+    });
+  }
+  function render(){
+    if(!controls)return;
+    controls.querySelector('.musicTrackName').textContent=localTrack?localTrack.name||'Personal audio track':
+      sharedUrl?'Game background track':'No background track installed';
+    const play=controls.querySelector('.musicPlay');
+    play.disabled=!localTrack&&!sharedUrl;
+    play.textContent=enabled&&!audio.paused?'Pause music':'Play music';
+    controls.querySelector('.musicRemove').disabled=!localTrack;
+    controls.querySelector('.musicStatus').textContent=status;
+  }
+  async function play(){
+    if(!enabled||!audio.getAttribute('src')||document.hidden||!audio.paused)return;
+    try{await audio.play();status='';render()}
+    catch{status='Press Play music to start audio.';render()}
+  }
+  function setSource(){
+    audio.pause();audio.removeAttribute('src');
+    if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null}
+    if(localTrack){objectUrl=URL.createObjectURL(localTrack);audio.src=objectUrl}
+    else if(sharedUrl)audio.src=sharedUrl;
+    else audio.load();
+    render();if(enabled)void play();
+  }
+  audio.addEventListener('play',render);
+  audio.addEventListener('pause',render);
+  audio.addEventListener('error',()=>{status='This audio file could not be played.';render()});
+  // Browsers normally require a click or key press before playing audio.
+  document.addEventListener('pointerdown',event=>{if(enabled&&!event.target.closest?.('.musicPlay'))void play()},{capture:true});
+  document.addEventListener('keydown',event=>{if(enabled&&!event.target.closest?.('.musicPlay'))void play()},{capture:true});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)audio.pause();else if(enabled)void play()});
+  (async()=>{
+    const initial=revision;
+    const stored=await readTrack();
+    if(initial!==revision)return;
+    localTrack=stored;
+    if(location.protocol==='http:'||location.protocol==='https:'){
+      try{const response=await fetch('/music-info');
+        if(response.ok){const info=await response.json();sharedUrl=info.url||null}}catch{}
+    }
+    if(initial===revision)setSource();
+  })();
+  function createControls(){
+    const panel=document.createElement('section');panel.className='backgroundMusicTools';
+    panel.innerHTML='<strong>Background music</strong><div class="musicTrackName"></div>'+
+      '<label>Music volume <input class="musicVolume" type="range" min="0" max="100"></label>'+
+      '<div class="soundRow"><button type="button" class="musicPlay">Play music</button>'+
+      '<button type="button" class="musicRemove">Remove personal track</button></div>'+
+      '<label>Choose your audio file <input class="musicFile" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac"></label>'+
+      '<small>Personal tracks are saved in this browser.</small><div class="musicStatus" role="status"></div>';
+    controls=panel;
+    const volumeInput=panel.querySelector('.musicVolume');volumeInput.value=Math.round(volume*100);
+    volumeInput.oninput=()=>{volume=Number(volumeInput.value)/100;audio.volume=volume;savePrefs()};
+    panel.querySelector('.musicPlay').onclick=()=>{
+      if(!audio.paused){enabled=false;audio.pause();status='Music paused.'}
+      else{enabled=true;status='';void play()}
+      savePrefs();render();
+    };
+    panel.querySelector('.musicFile').onchange=async event=>{
+      const file=event.target.files?.[0];event.target.value='';if(!file)return;
+      if(!file.type.startsWith('audio/')&&!/\.(mp3|ogg|wav|m4a|flac)$/i.test(file.name)){
+        status='Choose an audio file.';render();return;
+      }
+      revision++;localTrack=file;enabled=true;status='';savePrefs();setSource();
+      if(!await writeTrack(file)){status='Playing for this session. Browser storage is unavailable.';render()}
+    };
+    panel.querySelector('.musicRemove').onclick=async()=>{
+      revision++;localTrack=null;status='';setSource();
+      if(!await writeTrack(null)){status='Could not remove the saved track from browser storage.';render()}
+    };
+    render();return panel;
+  }
+  window.PongMusic={createControls};
+})();
