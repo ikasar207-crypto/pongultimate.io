@@ -714,6 +714,20 @@ function ballDraw(b,history){
   }
   glow(p[0],p[1],r*3.1,col,.55);
   let g=c.createRadialGradient(p[0]-r*.3,p[1]-r*.35,0,p[0],p[1],r);g.addColorStop(0,'#ffffff');g.addColorStop(.58,'#f5ffff');g.addColorStop(1,col);circle(p[0],p[1],r,g);
+  // Persistent visual identity granted by the last orb collected.
+  if(b.powerForm){
+    c.save();c.globalAlpha=.9;c.shadowColor=b.powerColor||col;c.shadowBlur=14;
+    if(b.powerForm==='electric'){
+      c.strokeStyle='#d9f8ff';c.lineWidth=2.2;
+      for(let j=0;j<4;j++){let a=clock*5+j*Math.PI/2;c.beginPath();c.moveTo(p[0]+Math.cos(a)*r*.55,p[1]+Math.sin(a)*r*.55);for(let n=1;n<=4;n++){let rr=r*(.55+n*.19),aa=a+(n%2?-.32:.28);c.lineTo(p[0]+Math.cos(aa)*rr,p[1]+Math.sin(aa)*rr)}c.stroke()}
+      for(let j=0;j<3;j++){let a=clock*3+j*2.1;circle(p[0]+Math.cos(a)*r*1.18,p[1]+Math.sin(a)*r*1.18,2.2,'#b9f5ff')}
+    }else if(b.powerForm==='ice'){
+      c.strokeStyle='#d9fbff';c.lineWidth=2;for(let j=0;j<6;j++){let a=j*Math.PI/3;c.beginPath();c.moveTo(p[0]+Math.cos(a)*r*.7,p[1]+Math.sin(a)*r*.7);c.lineTo(p[0]+Math.cos(a)*r*1.35,p[1]+Math.sin(a)*r*1.35);c.stroke()}
+    }else if(b.powerForm==='fire'){
+      for(let j=0;j<7;j++){let a=clock*4+j*Math.PI*2/7,rr=r*1.08;circle(p[0]+Math.cos(a)*rr,p[1]+Math.sin(a)*rr,2.5,j%2?'#ffd96b':'#ff7435')}
+    }else {c.strokeStyle=b.powerColor||col;c.lineWidth=2;c.beginPath();c.arc(p[0],p[1],r*1.28,clock*2,clock*2+Math.PI*1.65);c.stroke()}
+    c.restore();
+  }
   if(b.form==='baseball'){
     c.save();c.beginPath();c.arc(p[0],p[1],r,0,Math.PI*2);c.clip();
     c.translate(p[0],p[1]);c.scale(r,r);c.rotate(clock*.7);
@@ -922,6 +936,19 @@ function boost(){
 function applyItem(q,b=ball,side=lastTouch){
   const other=1-side,k=q.kind;
   window.PowerTimers?.record(k,side);
+  const orbLooks=[
+    ['fire','#ff8a35'],['ice','#42cfff'],['gravity','#a66cff'],['shield','#ff638f'],
+    ['size','#73e6ff'],['boost','#b7ff9b'],['coin','#ffd84d'],['electric','#258dff'],
+    ['time','#c49bff'],['dark','#9d67ff'],['seeker','#ff6b91'],['speed','#fff06a'],
+    ['mirror','#65e9e0'],['orbit','#ffbd66'],['overcharge','#267dff'],['gravity','#a66cff'],
+    ['portal','#49f5e5'],['phase','#d89cff'],['heavy','#ff9b55'],['curve','#ff85c8'],
+    ['pressure','#ff8d75'],['rail','#a8e7ff'],['wide','#8effc1'],['tiny','#c6a0ff'],
+    ['guard','#ff779c'],['phase','#b7a0ff'],['mirror','#63e6df'],['orbit','#ffc36d'],
+    ['eclipse','#9d67ff'],['rewind','#8dbdff'],['baseball','#f5b47a'],['split','#c18aff']
+  ];
+  const look=orbLooks[k];
+  if(k!==6&&look){b.powerForm=look[0];b.powerColor=look[1];b.color=look[1];}
+  else if(k===6){b.powerForm='gold';b.powerColor='#ffd84d';b.color='#ffd84d';}
   SFX.play('pickup',q.x/W*1.6-.8);
   if(k<10)SFX.play(['power_fire','power_ice','power_cloud','power_shield','power_size','power_ball','power_coin','power_speed','power_clock','power_dark'][k],q.x/W*1.6-.8);
   else if(k<30)PongContent.applyFx(powerFx,k,side,b,history);
@@ -961,7 +988,7 @@ function advanceRallyBall(b,dt,primary,previous=paddles){
       PongContent.paddleShot(powerFx,side,b,off,half);
       SFX.play(boosted?'paddle_boost':'paddle_hit',side===0?-.8:.8);
       touch=side;b.lastTouch=side;b.lastHit=clock;b.hitBoost=boosted;if(primary){lastTouch=side;lastHit=clock;hitBoost=boosted}
-      b.color=boosted?gold:'#b3faff';b.form='';b.curveTime=0;
+      if(!b.powerForm)b.color=boosted?gold:'#b3faff';b.form='';b.curveTime=0;
       addBurst(b.x,b.y,side===0?cyan:pink,boosted);
     },()=>{SFX.play('wall_hit',b.x/W*1.6-.8);addBurst(b.x,b.y,'#8edcff')});
   if(PongContent.bump(powerFx,b)){SFX.play('wall_hit');addBurst(b.x,b.y,'#ffc36d')}
