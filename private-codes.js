@@ -48,10 +48,42 @@ async function createRoom(){
  await onDisconnect(r).remove();$('pcShownCode').textContent=c;showView('pcWaiting');message('');watchRoom();
  }catch(e){message('Could not create room. Check your Firebase database rules and connection.');console.error(e)}
 }
-async function joinRoom(){const c=$('pcInput').value.trim();if(!/^\d{3,6}$/.test(c)){message('Enter a code with 3–6 numbers.');return}message('Joining room…');const r=ref(db,'privateRooms/'+c);
- try{const result=await runTransaction(r,room=>{if(!room||!room.players||room.players.two)return;room.players.two={joined:true};return room});
- if(!result.committed){message('That code was not found or already has two players.');return}roomCode=c;side=1;host=false;roomRef=r;await onDisconnect(ref(db,`privateRooms/${c}/players/two`)).remove();showView('pcMatch');$('pcMatchCode').textContent=c;message('Connected. Waiting for the host to start…');watchRoom();
- }catch(e){message('Could not join. Check your Firebase database rules and connection.');console.error(e)}
+async function joinRoom(){
+ const c=$('pcInput').value.trim();
+ if(!/^\d{3,6}$/.test(c)){message('Enter a code with 3–6 numbers.');return}
+ message('Checking private room…');
+ const r=ref(db,'privateRooms/'+c);
+ try{
+  // Check first, so a mistyped code is never created as an empty room.
+  const roomSnap=await get(r);
+  if(!roomSnap.exists()){
+   message('Room not found. Double-check the code your sister sees and try again.');
+   return;
+  }
+  const room=roomSnap.val();
+  if(!room.players || !room.players.one || room.players.one.joined!==true){
+   message('This room is not ready. Ask the room creator to make a new code.');
+   return;
+  }
+  // Claim only player two's slot instead of transacting over the entire room.
+  const slotRef=ref(db,`privateRooms/${c}/players/two`);
+  const result=await runTransaction(slotRef,current=>{
+   if(current && current.joined===true)return;
+   return {joined:true,joinedAt:Date.now()};
+  });
+  if(!result.committed){
+   message('That room already has two players. Ask your sister to create a new code.');
+   return;
+  }
+  roomCode=c;side=1;host=false;roomRef=r;
+  await onDisconnect(slotRef).remove();
+  showView('pcMatch');$('pcMatchCode').textContent=c;
+  message('Connected! Waiting for the host to start…');
+  watchRoom();
+ }catch(e){
+  console.error('Private code join failed:',e);
+  message(e?.code==='PERMISSION_DENIED'?'Firebase denied access. Check your Realtime Database rules.':'Could not connect to Firebase. Check your internet connection and try again.');
+ }
 }
 function watchRoom(){active=true;unsubscribe=onValue(roomRef,snap=>{if(!snap.exists()){message('The room was closed.');stopLocal();showView('pcLobby');return}const d=snap.val();if(d.players?.one?.joined&&d.players?.two?.joined){showView('pcMatch');$('pcMatchCode').textContent=roomCode;if(host&&!state.running&&!state.over){state={...d.state,running:true};update(roomRef,{state}).catch(console.error)} }
  if(d.state){state=d.state;remoteY=Number((d.paddles||[])[1-side]??240);if(!host){$('pcMatchStatus').textContent=state.over?(state.scores[side]>state.scores[1-side]?'You win!':'Opponent wins!'):'You: '+state.scores[side]+'  —  Friend: '+state.scores[1-side]}}
